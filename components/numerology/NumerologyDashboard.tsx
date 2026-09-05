@@ -1,4 +1,4 @@
-import { memo, useState, useCallback } from 'react';
+import { memo, useState, useCallback, useRef } from 'react';
 import { useNumerologyStore } from '@/store/useNumerologyStore';
 import { LoShuGrid } from './LoShuGrid';
 import { DriverConductorCard } from './DriverConductorCard';
@@ -12,6 +12,7 @@ import { PersonalYearCard } from './PersonalYearCard';
 import { ChatPanel } from './ChatPanel';
 import { HealthCard } from './HealthCard'; // Might be needed
 import { RepetitionCard } from './RepetitionCard';
+import { DownloadReportButton } from './DownloadReportButton';
 
 interface NumerologyDashboardProps {
   profile: any; // Single person math-layer profile
@@ -42,6 +43,7 @@ export const NumerologyDashboard = memo(function NumerologyDashboard({
 }: NumerologyDashboardProps) {
   const { selectedNumber, setSelectedNumber } = useNumerologyStore();
   const [lockedNumber, setLockedNumber] = useState<number | null>(null);
+  const reportContainerRef = useRef<HTMLDivElement>(null);
 
   const handleCellHover = useCallback((num: number | null) => {
     if (lockedNumber === null) {
@@ -57,8 +59,17 @@ export const NumerologyDashboard = memo(function NumerologyDashboard({
   if (!profile) return null;
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 py-8 flex flex-col gap-12 font-sans relative">
-      
+    <div className="w-full max-w-6xl mx-auto px-4 py-8 flex flex-col gap-6 font-sans relative">
+
+      <div className="flex justify-end">
+        <DownloadReportButton
+          getContainer={() => reportContainerRef.current}
+          fileNameBase={label}
+        />
+      </div>
+
+      <div ref={reportContainerRef} className="flex flex-col gap-12">
+
       {/* SECTION 1: HERO */}
       <section className="flex flex-col gap-6">
         {!isSingle && <h2 className="text-xl font-bold text-white/50">{label} Dashboard</h2>}
@@ -155,7 +166,9 @@ export const NumerologyDashboard = memo(function NumerologyDashboard({
         </div>
       </section>
 
-      {/* SECTION 5: INTERACTIVE */}
+      </div>
+
+      {/* SECTION 5: INTERACTIVE (excluded from PDF capture) */}
       {chatProps && (
         <section className="fixed bottom-6 right-6 z-50">
           <ChatPanel 
