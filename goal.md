@@ -588,6 +588,23 @@ Karmic numbers are negative numbers related to past-life actions. Mistakes relat
 | Both 5 & 6 present in both | 5% |
 | 5 & 6 present in any one chart | 5% |
 
+### Sources used by the app for this section
+
+- **Planet friendship (friend / neutral / enemy) for 1, 2, 3, 5, 6, 8, 9:** Brihat Parashara Hora Shastra 3.44-47 (Devanagari edition, printed p. 33). The same table is in Muhurta Chintamani, vivah prakaran 27-28, and in B. V. Raman, *Hindu Predictive Astrology* ("Permanent Relationship"). The relations are one-way. Relations with 4 (Rahu) and 7 (Ketu) are not in these texts; the app keeps the course values from Section 2 for them.
+- **Driver vs Driver:** read from both sides, as in the Graha Maitri koota of Ashtakoot matching (Muhurta Chintamani: the two lords are "परस्पर मित्र"). Same planet counts as mutual friends. Ashtakoot points mapped onto the course weights:
+
+| Relationship (both sides) | Ashtakoot points | Weight in app |
+|---|---|---|
+| Mutual friends | 5 | 40% |
+| Friend and neutral | 4 | 35% |
+| Mutually neutral | 3 | 30% |
+| Friend and enemy | 1 | 10% |
+| Neutral and enemy | 0.5 | 5% |
+| Mutual enemies | 0 | 0% (Not compatible) |
+
+- Points source: Daivajna Manohara, quoted in the commentary on Muhurta Chintamani vivah prakaran 27-28 (Kedar Datt Joshi edition, printed p. 337): same lord or mutual friends 5, friend-neutral 4, both neutral 3, friend-enemy 1, neutral-enemy 1/2, mutual enemies 0. The verse adds one exception ("असद्भे सममित्रादौ व्येका", one point less in some cases) that the app does not use.
+- All other weights in this section (number exchanges, 5 and 6, score labels, special notes) are from the course notes only.
+
 ### Compatibility Score Interpretation
 
 | Score | Result |

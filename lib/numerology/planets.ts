@@ -1,6 +1,11 @@
 /**
  * Planet Mappings for Indian Numerology
- * Based on goal.md Section 2: Planets — Core Reference
+ *
+ * Friend / enemy / neutral lists for 1, 2, 3, 5, 6, 8, 9 follow the natural
+ * friendship in Brihat Parashara Hora Shastra 3.44-47 (the same table is in
+ * Muhurta Chintamani, vivah prakaran 27-28). The lists are one-way by design.
+ * Relations with 4 (Rahu) and 7 (Ketu) are not in those texts and follow the
+ * course notes. Each planet counts itself as a friend.
  */
 
 import type { Planet } from './types';
@@ -26,9 +31,9 @@ export const PLANET_MAPPING: Record<number, Planet> = {
       "Good manager",
       "Name/fame/material"
     ],
-    friends: [9, 2, 3, 5, 6, 1],
-    enemies: [8],
-    neutral: [4, 7]
+    friends: [1, 2, 3, 9],
+    enemies: [6, 8],
+    neutral: [4, 5, 7]
   },
   2: {
     number: 2,
@@ -45,9 +50,9 @@ export const PLANET_MAPPING: Record<number, Planet> = {
       "Intuitive",
       "Mood swings"
     ],
-    friends: [1, 5, 3, 2, 7], // 7 is need-based
-    enemies: [8, 4, 9],
-    neutral: [6] // 7 can also be neutral depending on need
+    friends: [1, 2, 5, 7],
+    enemies: [4],
+    neutral: [3, 6, 8, 9]
   },
   3: {
     number: 3,
@@ -65,9 +70,9 @@ export const PLANET_MAPPING: Record<number, Planet> = {
       "Good arguments",
       "Knowledgeable"
     ],
-    friends: [1, 5, 3, 7], // 7 is need-based
-    enemies: [6],
-    neutral: [4, 8, 9, 2] // 7 can also be neutral
+    friends: [1, 2, 3, 7, 9],
+    enemies: [5, 6],
+    neutral: [4, 8]
   },
   4: {
     number: 4,
@@ -107,9 +112,9 @@ export const PLANET_MAPPING: Record<number, Planet> = {
       "Communicative",
       "Lucky"
     ],
-    friends: [1, 2, 3, 6, 5],
-    enemies: [],
-    neutral: [4, 7, 8, 9]
+    friends: [1, 5, 6],
+    enemies: [2],
+    neutral: [3, 4, 7, 8, 9]
   },
   6: {
     number: 6,
@@ -126,9 +131,9 @@ export const PLANET_MAPPING: Record<number, Planet> = {
       "Shrewd",
       "Materialistic"
     ],
-    friends: [1, 7, 4, 6, 5],
-    enemies: [3],
-    neutral: [2, 8, 9]
+    friends: [4, 5, 6, 7, 8],
+    enemies: [1, 2],
+    neutral: [3, 9]
   },
   7: {
     number: 7,
@@ -166,9 +171,9 @@ export const PLANET_MAPPING: Record<number, Planet> = {
       "Law",
       "Finance"
     ],
-    friends: [5, 3, 8, 4], // 8 & 4 conditional, 6 & 7 need-based
-    enemies: [1, 2], // 4 & 8 permanent relation is negative
-    neutral: [9] // 6 & 7 can also be neutral
+    friends: [4, 5, 6, 8],
+    enemies: [1, 2, 9],
+    neutral: [3, 7]
   },
   9: {
     number: 9,
@@ -185,9 +190,9 @@ export const PLANET_MAPPING: Record<number, Planet> = {
       "Bold",
       "Spiritual"
     ],
-    friends: [1, 5],
-    enemies: [2, 4],
-    neutral: [3, 7, 6, 8, 9]
+    friends: [1, 2, 3, 9],
+    enemies: [4, 5],
+    neutral: [6, 7, 8]
   }
 };
 

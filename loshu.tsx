@@ -474,6 +474,7 @@ export default function App() {
 
           <div style={{textAlign:"center",fontSize:10,color:"rgba(255,255,255,0.18)",marginTop:24}}>
             For entertainment · Classical Feng Shui, Lo Shu & Xuan Kong Fei Xing
+            {mode === "couple" && <div style={{marginTop:4}}>Match score: numerology course method · Planet friendship: Brihat Parashara Hora Shastra 3.44–47</div>}
           </div>
         </div>
       )}

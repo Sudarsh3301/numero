@@ -66,125 +66,46 @@ describe('Planet Traits from goal.md Section 2', () => {
   });
 });
 
-describe('getPlanetRelationship - Friends from goal.md', () => {
-  it('should identify Surya (1) friends: 9,2,3,5,6,1', () => {
-    const planet1 = getPlanetAssociation(1);
-    expect(planet1.friends).toEqual([9, 2, 3, 5, 6, 1]);
+// Natural friendship, Brihat Parashara Hora Shastra 3.44-47
+// (same table in Muhurta Chintamani, vivah prakaran 27-28). One-way by design.
+describe('getPlanetRelationship - BPHS natural friendship', () => {
+  const rows: [number, number[], number[], number[]][] = [
+    // number, friends, enemies, neutral (among 1,2,3,5,6,8,9; self counts as friend)
+    [1, [1, 2, 3, 9], [6, 8], [5]],
+    [2, [1, 2, 5], [], [3, 6, 8, 9]],
+    [3, [1, 2, 3, 9], [5, 6], [8]],
+    [5, [1, 5, 6], [2], [3, 8, 9]],
+    [6, [5, 6, 8], [1, 2], [3, 9]],
+    [8, [5, 6, 8], [1, 2, 9], [3]],
+    [9, [1, 2, 3, 9], [5], [6, 8]],
+  ];
+  for (const [n, f, e, ne] of rows) {
+    it(`matches BPHS for ${n}`, () => {
+      f.forEach(x => expect(getPlanetRelationship(n, x)).toBe('friend'));
+      e.forEach(x => expect(getPlanetRelationship(n, x)).toBe('enemy'));
+      ne.forEach(x => expect(getPlanetRelationship(n, x)).toBe('neutral'));
+    });
+  }
+
+  it('is one-way: the Moon has no enemies, but Mercury counts the Moon as an enemy', () => {
+    expect(getPlanetAssociation(2).enemies).toEqual([4]); // 4 (Rahu) is from the course notes
+    expect(arePlanetsEnemies(5, 2)).toBe(true);
+    expect(arePlanetsEnemies(2, 5)).toBe(false);
   });
 
-  it('should confirm 1-9 friendship (Surya-Mangal)', () => {
-    expect(getPlanetRelationship(1, 9)).toBe('friend');
-    expect(arePlanetsFriends(1, 9)).toBe(true);
-  });
-
-  it('should confirm 1-2 friendship (Surya-Chandra)', () => {
-    expect(getPlanetRelationship(1, 2)).toBe('friend');
-  });
-
-  it('should confirm 5 has no enemies', () => {
-    const planet5 = getPlanetAssociation(5);
-    expect(planet5.enemies).toEqual([]);
-  });
-
-  it('should confirm 7 has no enemies', () => {
-    const planet7 = getPlanetAssociation(7);
-    expect(planet7.enemies).toEqual([]);
-  });
-});
-
-describe('getPlanetRelationship - Enemies from goal.md', () => {
-  it('should identify Surya (1) enemy: 8', () => {
-    const planet1 = getPlanetAssociation(1);
-    expect(planet1.enemies).toEqual([8]);
-  });
-
-  it('should confirm 1-8 enmity (Surya-Shani)', () => {
-    expect(getPlanetRelationship(1, 8)).toBe('enemy');
-    expect(arePlanetsEnemies(1, 8)).toBe(true);
-  });
-
-  it('should confirm 2-9 enmity (Chandra-Mangal)', () => {
-    expect(arePlanetsEnemies(2, 9)).toBe(true);
-  });
-
-  it('should confirm 3-6 enmity (Guru-Shukra)', () => {
-    expect(arePlanetsEnemies(3, 6)).toBe(true);
-  });
-
-  it('should confirm 8-1 enmity (Shani-Surya) - bidirectional', () => {
-    expect(arePlanetsEnemies(8, 1)).toBe(true);
+  it('Jupiter counts Venus as an enemy; Venus counts Jupiter as neutral', () => {
+    expect(getPlanetRelationship(3, 6)).toBe('enemy');
+    expect(getPlanetRelationship(6, 3)).toBe('neutral');
   });
 });
 
-describe('getPlanetRelationship - Neutral', () => {
-  it('should identify Surya (1) neutral: 4,7', () => {
-    const planet1 = getPlanetAssociation(1);
-    expect(planet1.neutral).toEqual([4, 7]);
-  });
-
-  it('should confirm 1-4 neutrality', () => {
-    expect(getPlanetRelationship(1, 4)).toBe('neutral');
-  });
-
-  it('should confirm 1-7 neutrality', () => {
-    expect(getPlanetRelationship(1, 7)).toBe('neutral');
-  });
-});
-
-describe('Driver-Conductor Anti/Enemy combinations from goal.md Section 12', () => {
-  it('should confirm anti combinations 1-8 and 8-1', () => {
-    expect(arePlanetsEnemies(1, 8)).toBe(true);
-    expect(arePlanetsEnemies(8, 1)).toBe(true);
-  });
-
-  it('should confirm anti combinations 2-8 and 8-2', () => {
-    expect(arePlanetsEnemies(2, 8)).toBe(true);
-    expect(arePlanetsEnemies(8, 2)).toBe(true);
-  });
-
-  it('should confirm anti combinations 3-6 and 6-3', () => {
-    expect(arePlanetsEnemies(3, 6)).toBe(true);
-    expect(arePlanetsEnemies(6, 3)).toBe(true);
-  });
-
-  it('should confirm enemy combinations 4-2 and 2-4', () => {
+describe('getPlanetRelationship - Rahu (4) and Ketu (7) from the course notes', () => {
+  it('keeps the course relations for 4 and 7', () => {
+    expect(getPlanetAssociation(4).friends).toEqual([7, 1, 5, 6]);
+    expect(getPlanetAssociation(7).enemies).toEqual([]);
     expect(arePlanetsEnemies(4, 2)).toBe(true);
-    expect(arePlanetsEnemies(2, 4)).toBe(true);
-  });
-
-  it('should confirm enemy combinations 4-9 and 9-4', () => {
     expect(arePlanetsEnemies(4, 9)).toBe(true);
-    expect(arePlanetsEnemies(9, 4)).toBe(true);
-  });
-});
-
-describe('Best Driver combinations from goal.md Section 12', () => {
-  it('should confirm 1-1 as best (friends with self)', () => {
-    expect(arePlanetsFriends(1, 1)).toBe(true);
-  });
-
-  it('should confirm 1-2 as best', () => {
-    expect(arePlanetsFriends(1, 2)).toBe(true);
-  });
-
-  it('should confirm 1-5 as best', () => {
-    expect(arePlanetsFriends(1, 5)).toBe(true);
-  });
-
-  it('should confirm 1-6 as best', () => {
-    expect(arePlanetsFriends(1, 6)).toBe(true);
-  });
-
-  it('should confirm 1-9 as best', () => {
-    expect(arePlanetsFriends(1, 9)).toBe(true);
-  });
-
-  it('should confirm 5-5 as best', () => {
-    expect(arePlanetsFriends(5, 5)).toBe(true);
-  });
-
-  it('should confirm 5-6 as best', () => {
-    expect(arePlanetsFriends(5, 6)).toBe(true);
+    expect(getPlanetRelationship(1, 4)).toBe('neutral');
   });
 });
 
@@ -218,9 +139,8 @@ describe('getPlanetByBirthDate', () => {
 describe('getCommonFriends', () => {
   it('should find common friends between 1 and 9', () => {
     const common = getCommonFriends(1, 9);
-    // Both 1 and 9 have 1 and 5 as friends
-    expect(common).toContain(1);
-    expect(common).toContain(5);
+    // In BPHS, Sun and Mars both count Sun, Moon, Jupiter and Mars as friends
+    expect(common.sort()).toEqual([1, 2, 3, 9]);
   });
 
   it('should return empty array if no common friends', () => {
