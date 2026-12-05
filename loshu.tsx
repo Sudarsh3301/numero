@@ -12,6 +12,7 @@ import { getMissingEffects } from "@/lib/numerology/missing";
 import { getPlanetDay } from "@/lib/numerology/planet-days";
 import { getPersonalYearEffect } from "@/lib/numerology/personal-year";
 import { analyzeComplementary } from "@/lib/numerology/complementary";
+import { computeCompatibility } from "@/lib/numerology/compatibility";
 import type { DCCombination, HealthProfile, Remedy } from "@/lib/numerology/types";
 
 import { PersonForm } from '@/components/forms/PersonForm';
@@ -20,6 +21,8 @@ import { PartnershipScoreCard } from '@/components/numerology/PartnershipScoreCa
 import CoupleComparison from '@/components/numerology/CoupleComparison';
 import PersonTabs from '@/components/numerology/PersonTabs';
 import DashboardSkeleton from '@/components/numerology/DashboardSkeleton';
+import { NarrativeCard } from '@/components/numerology/NarrativeCard';
+import { ChatPanel } from '@/components/numerology/ChatPanel';
 import { PERSON_COLORS } from '@/lib/theme';
 
 type NarrativePayload = {
@@ -125,6 +128,7 @@ function mathLayer(dob, gender) {
   const missingEffects = getMissingEffects(missing);
 
   return {
+    gender, dob,
     digits, counts, personalYear:py, planes, arrows,
     missing, repeated, present:getPresent(counts),
     digitSum:sumReduce(digits.reduce((a,b)=>a+b,0)),
@@ -154,6 +158,16 @@ const PY_THEMES = {
 };
 
 // ─── LAYER 3: AI ─────────────────────────────────────────────────────────────
+// Shape read by extractCoupleSignals() on the server
+function coupleCompat(m1, m2) {
+  const c = computeCompatibility(m1, m2);
+  return {
+    driverRelationship: c.driverRel, planetRelationship: c.driverRel,
+    dcCompatibilityScore: c.score, scoreLabel: c.scoreText,
+    p1Gives: c.p1Gives, p2Gives: c.p2Gives, missingBoth: c.missingBoth, warnings: c.warnings,
+  };
+}
+
 function buildProfile(m, name) {
   return {
     name:name||"Person",
@@ -166,14 +180,16 @@ function buildProfile(m, name) {
     driver:m.driver,
     conductor:m.conductor,
     age:m.age,
-    rulingPlanet:m.rulingPlanet.name,
-    conductorPlanet:m.conductorPlanet.name,
+    rulingPlanet:m.rulingPlanet,
+    conductorPlanet:m.conductorPlanet,
+    dcProfile:m.dcProfile,
     dcStrength:m.dcProfile.strength,
     dcAffect:m.dcProfile.affect,
     dcProfessions:m.dcProfile.professions,
-    masterNumber:m.masterNumber.isMaster ? m.masterNumber.number : null,
-    masterStrength:m.masterNumber.strength,
-    karmicNumbers:m.karmicNumbers.hasKarmic ? m.karmicNumbers.numbers : [],
+    masterNumber:m.masterNumber,
+    karmicNumbers:m.karmicNumbers,
+    healthProfile:m.healthProfile,
+    activeRemedies:m.remedies.slice(0,5),
     healthGoverned:m.age < 40 ? "Driver" : "Conductor",
     healthPlanet:m.healthProfile.planet,
     healthIssues:m.healthProfile.issues,
@@ -191,7 +207,7 @@ You receive pre-computed data from multiple layers. Never recompute anything.
 PRIORITY FRAMEWORK: Driver-Conductor is the PRIMARY foundation. Planets rule numbers (Surya=1, Chandra=2, Guru=3, Rahu=4, Budh=5, Shukra=6, Ketu=7, Shani=8, Mangal=9).
 
 SINGLE MODE — 5 sections:
-1. "🌟 Driver-Conductor Profile" — Start with Driver ${p1?.driver} (${p1?.rulingPlanet}) + Conductor ${p1?.conductor} (${p1?.conductorPlanet}). Combination strength ${p1?.dcStrength}/5. Explain ${p1?.dcAffect}. ${p1?.masterNumber ? `MASTER NUMBER ${p1.masterNumber} detected (${p1.masterStrength}% strength).` : ""} ${p1?.karmicNumbers?.length > 0 ? `KARMIC DEBT: ${p1.karmicNumbers.join(", ")}.` : ""}
+1. "🌟 Driver-Conductor Profile" — Start with Driver ${p1?.driver} (${p1?.rulingPlanet?.name}) + Conductor ${p1?.conductor} (${p1?.conductorPlanet?.name}). Combination strength ${p1?.dcStrength}/5. Explain ${p1?.dcAffect}. ${p1?.masterNumber?.isMaster ? `MASTER NUMBER ${p1.masterNumber.number} detected (${p1.masterNumber.strength}% strength).` : ""} ${p1?.karmicNumbers?.hasKarmic ? `KARMIC DEBT: ${p1.karmicNumbers.numbers.join(", ")}.` : ""}
 2. "⚡ Blind Spots & Weaknesses" — Missing numbers: ${p1?.missing?.join(", ")}. Explain planetary voids. Absent arrows as psychological gaps. No softening.
 3. "🔥 Innate Strengths" — Repeated numbers, present arrows, planetary friendships.
 4. "🏥 Health & Remedies" — Age ${p1?.age}, governed by ${p1?.healthGoverned} (${p1?.healthPlanet}). Issues: ${p1?.healthIssues?.join(", ")}. Top remedies: ${p1?.topRemedies?.join(", ")}.
@@ -199,7 +215,7 @@ SINGLE MODE — 5 sections:
 
 COUPLE MODE — 6 sections:
 1. "🌟 Individual Drivers" — Each person's Driver-Conductor, ruling planets, master/karmic numbers.
-2. "🔗 Core Alignment" — Planet friendship (${p1?.rulingPlanet} vs ${p2?.rulingPlanet}), number exchanges, shared strengths.
+2. "🔗 Core Alignment" — Planet friendship (${p1?.rulingPlanet?.name} vs ${p2?.rulingPlanet?.name}), number exchanges, shared strengths.
 3. "⚡ Primary Friction" — Planetary conflicts, missing number gaps, control dynamics.
 4. "📅 Long-Term Outlook" — Natural flow or constant work? What sustains vs. breaks.
 5. "🛠 Behavioral Advice" — 2–3 specific actions from their data.
@@ -296,13 +312,13 @@ export default function App() {
   const [narrativeError,setNarrativeError]=useState<string|null>(null);
 
   const calculate=async()=>{
-    if (!p1.dob){setError("Please enter a date of birth.");return;}
-    if (mode==="couple"&&!p2.dob){setError("Please enter both dates of birth.");return;}
-    const y1=new Date(p1.dob).getFullYear();
-    if (y1<1900||y1>2025){setError("Year of birth must be between 1900 and 2025.");return;}
-    if (mode==="couple"){
-      const y2=new Date(p2.dob).getFullYear();
-      if (y2<1900||y2>2025){setError("Year of birth must be between 1900 and 2025.");return;}
+    const people=mode==="couple"?[[p1,"Person 1"],[p2,"Person 2"]]:[[p1,"your"]];
+    for (const [p,who] of people as [typeof p1,string][]){
+      const whose=p.name.trim()||who;
+      const label=mode==="couple"?`${whose}'s`:"your";
+      if (!p.dob){setError(`Please enter ${label} date of birth.`);return;}
+      const y=new Date(p.dob).getFullYear();
+      if (y<1900||y>2025){setError(`${label[0].toUpperCase()+label.slice(1)} year of birth must be between 1900 and 2025.`);return;}
     }
     setError("");setLoading(true);setResult(null);setNarrativeError(null);
 
@@ -315,14 +331,14 @@ export default function App() {
     setLoading(false);
 
     // Phase 2 — async Groq narrative, scoped failure; never un-renders the grid
-    await runNarrative(prof1, prof2, mode, lang);
+    await runNarrative(prof1, prof2, mode, lang, m2 ? coupleCompat(m1, m2) : null);
   };
 
-  const runNarrative = async (prof1: any, prof2: any | null, mode: string, lang: string) => {
+  const runNarrative = async (prof1: any, prof2: any | null, mode: string, lang: string, compat: any = null) => {
     setNarrativeLoading(true);
     setNarrativeError(null);
     try {
-      const analysis=await fetchNarrative(prof1,prof2,null,mode,lang);
+      const analysis=await fetchNarrative(prof1,prof2,compat,mode,lang);
       setResult(prev=>prev?({...prev,narrative:analysis.narrative,signals:analysis.signals,archetypes:analysis.archetypes}):prev);
     } catch(e){
       setNarrativeError((e as Error).message);
@@ -334,7 +350,7 @@ export default function App() {
 
   const regenerateNarrative = () => {
     if (!R) return;
-    runNarrative(R.prof1, R.prof2, R.mode, R.lang);
+    runNarrative(R.prof1, R.prof2, R.mode, R.lang, R.m2 ? coupleCompat(R.m1, R.m2) : null);
   };
 
   const R=result;
@@ -360,7 +376,7 @@ export default function App() {
           Pure Math Based Numerology
         </h1>
         <p style={{color:"rgba(255,255,255,0.3)",fontSize:10,margin:"3px 0 0"}}>
-          Pure Math → AI to Summarize it
+          Lo Shu grid for 1 person or a couple match · pure math, summarized by AI
         </p>
       </div>
 
@@ -399,7 +415,7 @@ export default function App() {
         background:loading?"rgba(201,162,75,0.4)":"linear-gradient(135deg,var(--color-person-a),var(--color-person-b))",
         color:"#fff",fontSize:14,fontWeight:"bold",
         boxShadow:loading?"none":"0 4px 20px rgba(201,162,75,0.4)",marginBottom:20
-      }}>{loading?"✨ Consulting the stars…":"✨ Reveal My Numbers"}</button>
+      }}>{loading?"✨ Consulting the stars…":mode==="couple"?"💞 Check Our Match":"✨ Reveal My Numbers"}</button>
 
       {loading && !R && <DashboardSkeleton />}
 
@@ -410,7 +426,18 @@ export default function App() {
             <PartnershipScoreCard m1={R.m1} m2={R.m2} />
           )}
 
-          <NumerologyDashboard
+          {mode === "couple" && R.m2 && (R.narrative?.sections || narrativeLoading || narrativeError) && (
+            <div className="w-full max-w-6xl mx-auto px-4">
+              <NarrativeCard
+                sections={R.narrative?.sections ?? []}
+                isGenerating={narrativeLoading}
+                errorMessage={narrativeError ?? undefined}
+                onGenerate={regenerateNarrative}
+              />
+            </div>
+          )}
+
+          {mode === "single" && <NumerologyDashboard
             profile={R.m1}
             label={R.m1.name || "Person 1"}
             color={k1c}
@@ -420,7 +447,7 @@ export default function App() {
             narrativeLoading={narrativeLoading}
             narrativeError={narrativeError ?? undefined}
             onRetryNarrative={regenerateNarrative}
-          />
+          />}
 
           {R.m2 && (
             <>
@@ -436,12 +463,12 @@ export default function App() {
                 label1={R.m1.name || "Person 1"}
                 label2={R.m2.name || "Person 2"}
                 lang={lang}
-                narrative1={R.narrative}
-                narrative2={null}
-                narrativeLoading={narrativeLoading}
-                narrativeError={narrativeError ?? undefined}
-                onRetryNarrative={regenerateNarrative}
               />
+              {R.archetypes && (
+                <section className="fixed bottom-6 right-6 z-50">
+                  <ChatPanel chartContext={chartCtx} lang={lang} fetchFollowUp={fetchFollowUp} />
+                </section>
+              )}
             </>
           )}
 

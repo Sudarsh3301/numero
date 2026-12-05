@@ -205,6 +205,14 @@ function buildNarrativePrompt(
     '',
     ...narrativeGuidelines,
     '',
+    'Grounding rules:',
+    '- Every number, personal year, day and colour you mention must come from SUPPORTING SIGNALS. Do not compute or infer new ones.',
+    '- personal_year is the 2026 personal year. Describe 2026 with that number and personal_year_effect only.',
+    '- For colours and days, use only planet_day_info.',
+    ...(mode === 'couple'
+      ? ['- dc_compatibility_score is the partnership score in percent shown to the user. Use it as given. Name the exchanged numbers from person1_gives and person2_gives.']
+      : []),
+    '',
     'Write concise analytical descriptions for each section.',
     'Target length: 350-450 words total.',
     'Return the analysis using the required JSON fields defined by the schema.',

@@ -73,7 +73,7 @@ export const NumerologyDashboard = memo(function NumerologyDashboard({
       {/* SECTION 1: HERO */}
       <section className="flex flex-col gap-6">
         {!isSingle && <h2 className="text-xl font-bold text-white/50">{label} Dashboard</h2>}
-        <div className="grid grid-cols-1 md:grid-cols-[45%_55%] gap-6 md:gap-10 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-[9fr_11fr] gap-6 md:gap-10 items-stretch">
           
           <div className="order-1 md:col-start-2 md:row-start-1 w-full">
             <DriverConductorCard m={profile} label={label} color={color} />
@@ -124,11 +124,11 @@ export const NumerologyDashboard = memo(function NumerologyDashboard({
         </div>
 
         {/* Inline insight strip */}
-        <div className="w-full bg-indigo-50/50 dark:bg-indigo-900/20 text-indigo-900 dark:text-indigo-200 p-4 rounded-xl text-center text-sm md:text-base font-medium">
-          {selectedNumber 
-            ? `Highlighting insights for Number ${selectedNumber}` 
-            : `A balanced grid indicates a harmonized approach to life's challenges.`}
-        </div>
+        {selectedNumber && (
+          <div className="w-full bg-indigo-900/20 text-indigo-200 p-4 rounded-xl text-center text-sm md:text-base font-medium">
+            Highlighting insights for Number {selectedNumber}
+          </div>
+        )}
       </section>
 
       {/* SECTION 2: INSIGHTS */}

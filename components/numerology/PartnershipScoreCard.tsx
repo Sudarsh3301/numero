@@ -1,5 +1,10 @@
 import { memo, useMemo } from 'react';
-import { getPlanetRelationship } from '@/lib/numerology/planets';
+import { computeCompatibility } from '@/lib/numerology/compatibility';
+import { getPlanetAssociation } from '@/lib/numerology/planets';
+import { PERSON_COLORS } from '@/lib/theme';
+
+// "Uranus (Rahu)" -> "Rahu"
+const planetOf = (n: number) => getPlanetAssociation(n).name.replace(/.*\((.*)\)/, '$1');
 
 interface PartnershipScoreCardProps {
   m1: any;
@@ -10,80 +15,16 @@ export const PartnershipScoreCard = memo(function PartnershipScoreCard({
   m1,
   m2,
 }: PartnershipScoreCardProps) {
-  const comp = useMemo(() => {
-    let score = 0;
-    const breakdown = [];
-    
-    // 1. Driver Relationship
-    const driverRel = getPlanetRelationship(m1.driver, m2.driver);
-    if (driverRel === 'friend') {
-      score += 40;
-      breakdown.push({ label: "Driver Harmony (Friendly)", value: "+40%" });
-    } else if (driverRel === 'neutral') {
-      score += 30;
-      breakdown.push({ label: "Driver Harmony (Neutral)", value: "+30%" });
-    } else {
-      breakdown.push({ label: "Driver Conflict (Anti/Enemy)", value: "0%" });
-    }
-    
-    // 2. Gender Advantage (Male driver stronger) - simplified, assuming 'driver' value as strength
-    // This is a placeholder since we don't know absolute planet strength easily, but we'll add 10% base for shared drivers
-    if (m1.driver === m2.driver) {
-      score += 10;
-      breakdown.push({ label: "Shared Driver Match", value: "+10%" });
-    }
-    
-    // 3. Difficult Combinations (2/9, 2/4, 4/4/8/8)
-    const combo = [m1.driver, m2.driver].sort().join('/');
-    if (combo === '2/9' || combo === '2/4' || combo === '4/4' || combo === '8/8') {
-      // the rule says it holds 20% weight, meaning it reduces or caps it? We'll subtract 10 for warning
-      breakdown.push({ label: "Challenging Driver Pair", value: "-10%" });
-      score -= 10;
-    }
-
-    // 4. Exchanging missing numbers
-    let exchanges = 0;
-    const m1Needs = m1.missing;
-    const m2Needs = m2.missing;
-    const m1Has = m1.present.concat(m1.repeated);
-    const m2Has = m2.present.concat(m2.repeated);
-
-    m1Needs.forEach((n: number) => {
-      if (m2Has.includes(n)) exchanges++;
-    });
-    m2Needs.forEach((n: number) => {
-      if (m1Has.includes(n)) exchanges++;
-    });
-
-    if (exchanges > 0) {
-      const added = Math.min(exchanges * 10, 40); // Cap at 40
-      score += added;
-      breakdown.push({ label: `Number Exchanges (${exchanges})`, value: `+${added}%` });
-    }
-
-    // 5. Success/Family numbers
-    const m1Has5 = m1Has.includes(5);
-    const m2Has5 = m2Has.includes(5);
-    const m1Has6 = m1Has.includes(6);
-    const m2Has6 = m2Has.includes(6);
-
-    if (m1Has5 && m2Has5) { score += 5; breakdown.push({ label: "Both have Number 5", value: "+5%" }); }
-    else if (m1Has5 || m2Has5) { score += 5; breakdown.push({ label: "One has Number 5", value: "+5%" }); }
-
-    if (m1Has6 && m2Has6) { score += 5; breakdown.push({ label: "Both have Number 6", value: "+5%" }); }
-    else if (m1Has6 || m2Has6) { score += 5; breakdown.push({ label: "One has Number 6", value: "+5%" }); }
-
-    return { 
-      score: Math.max(0, Math.min(100, score)), 
-      breakdown, 
-      exchanges, 
-      driverRel,
-      missingBoth: m1Needs.filter((n: number) => m2Needs.includes(n)),
-    };
-  }, [m1, m2]);
+  const comp = useMemo(() => computeCompatibility(m1, m2), [m1, m2]);
 
   const scoreColor = comp.score >= 70 ? 'text-emerald-400' : comp.score >= 50 ? 'text-amber-400' : 'text-red-400';
-  const scoreText = comp.score >= 75 ? 'Excellent' : comp.score >= 65 ? 'Best' : comp.score >= 55 ? 'Good' : comp.score >= 50 ? 'Average' : 'Not Compatible';
+  const scoreText = comp.scoreText;
+  const n1 = m1.name || 'Person 1';
+  const n2 = m2.name || 'Person 2';
+  const support = [
+    { from: n1, to: n2, nums: comp.p1Gives as number[], color: PERSON_COLORS.p1 },
+    { from: n2, to: n1, nums: comp.p2Gives as number[], color: PERSON_COLORS.p2 },
+  ];
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 mb-4 font-sans">
@@ -109,6 +50,30 @@ export const PartnershipScoreCard = memo(function PartnershipScoreCard({
             </h3>
           </div>
 
+          {/* WHO SUPPORTS WHOM */}
+          <div className="flex flex-col gap-3">
+            <h4 className="text-xs text-white/50 uppercase tracking-widest font-bold">Who supports whom</h4>
+            {support.map(s => (
+              <div key={s.from} className="flex flex-col sm:flex-row sm:items-center gap-3 bg-white/5 rounded-2xl px-4 py-3 border-l-4" style={{ borderColor: s.color }}>
+                <div className="text-sm text-white/80 sm:w-56 shrink-0">
+                  <span className="font-bold" style={{ color: s.color }}>{s.from}</span> fills {s.to}'s missing
+                </div>
+                {s.nums.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {s.nums.map(n => (
+                      <div key={n} className="flex items-baseline gap-1.5 rounded-xl px-3 py-1.5 bg-black/30 border" style={{ borderColor: s.color }}>
+                        <span className="text-xl font-black text-white">{n}</span>
+                        <span className="text-xs text-white/60">{planetOf(n)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-sm text-white/40">nothing — {s.to}'s missing numbers are missing here too</div>
+                )}
+              </div>
+            ))}
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
             
             {/* BREAKDOWN */}
@@ -126,13 +91,12 @@ export const PartnershipScoreCard = memo(function PartnershipScoreCard({
 
             {/* SYNERGY & WARNINGS */}
             <div className="flex flex-col gap-3">
-              <div className="bg-emerald-500/10 border border-emerald-500/30 p-4 rounded-2xl">
-                <h4 className="text-xs text-emerald-300 uppercase tracking-widest font-bold mb-2">Strengths</h4>
-                <p className="text-sm text-emerald-100/80 leading-snug">
-                  You complete {comp.exchanges} missing numbers for each other. 
-                  {comp.driverRel === 'friend' && " Your Driver numbers are natural friends, making collaboration easy."}
-                </p>
-              </div>
+              {comp.driverRel === 'friend' && (
+                <div className="bg-emerald-500/10 border border-emerald-500/30 p-4 rounded-2xl">
+                  <h4 className="text-xs text-emerald-300 uppercase tracking-widest font-bold mb-2">Strengths</h4>
+                  <p className="text-sm text-emerald-100/80 leading-snug">Your Driver numbers are natural friends, making collaboration easy.</p>
+                </div>
+              )}
 
               {comp.missingBoth.length > 0 && (
                 <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded-2xl">
@@ -144,12 +108,12 @@ export const PartnershipScoreCard = memo(function PartnershipScoreCard({
                 </div>
               )}
               
-              {comp.driverRel !== 'friend' && comp.driverRel !== 'neutral' && (
+              {comp.warnings.length > 0 && (
                 <div className="bg-red-500/10 border border-red-500/30 p-4 rounded-2xl">
                   <h4 className="text-xs text-red-300 uppercase tracking-widest font-bold mb-2">Friction Alert</h4>
-                  <p className="text-sm text-red-100/80 leading-snug">
-                    Your Driver planets are adverse. This will require high emotional maturity and constant compromise.
-                  </p>
+                  {comp.warnings.map(w => (
+                    <p key={w} className="text-sm text-red-100/80 leading-snug">{w}</p>
+                  ))}
                 </div>
               )}
             </div>

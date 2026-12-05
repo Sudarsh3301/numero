@@ -80,6 +80,12 @@ export interface CoupleSignals {
 
     // Planet relationship
     planet_relationship: string;
+
+    score_label: string;
+    person1_gives: number[]; // person2's missing numbers that person1 has
+    person2_gives: number[];
+    missing_both: number[];
+    rule_warnings: string[];
   };
 }
 
@@ -130,6 +136,11 @@ type CompatibilityProfile = {
   driverRelationship?: string;
   dcCompatibilityScore?: number;
   planetRelationship?: string;
+  scoreLabel?: string;
+  p1Gives?: number[];
+  p2Gives?: number[];
+  missingBoth?: number[];
+  warnings?: string[];
 };
 
 export function extractSignals(profile: PersonProfile): NumerologySignals {
@@ -245,6 +256,12 @@ export function extractCoupleSignals(
 
       // Planet relationship
       planet_relationship: compatibility.planetRelationship || 'neutral',
+
+      score_label: compatibility.scoreLabel || '',
+      person1_gives: compatibility.p1Gives || [],
+      person2_gives: compatibility.p2Gives || [],
+      missing_both: compatibility.missingBoth || [],
+      rule_warnings: compatibility.warnings || [],
     },
   };
 }

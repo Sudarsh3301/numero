@@ -50,8 +50,8 @@ export const NarrativeCard = memo(function NarrativeCard({ sections, onGenerate,
             <div className="text-[12px] font-bold text-white/90 mb-1.5 border-l-[3px] border-[var(--color-person-a)] pl-2">
               {s.title}
             </div>
-            <div className="text-[12px] text-white/65 leading-relaxed pl-2">
-              {s.body}
+            <div className="text-[12px] text-white/65 leading-relaxed pl-2 whitespace-pre-line">
+              {s.body.replace(/\*+([^*\n]+)\*+/g, '$1').replace(/\s+(?=\d\.\s)/g, '\n')}
             </div>
           </div>
         ))
